@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desafio 01 · BenHur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a tutor's review card, direct, a little playful
+   IDEA a precision instrument that reads the challenge's own test: nem menos, nem mais
+   PICTURE one long horizontal scope scale, Faltou / Na medida / Passou do ponto, orange pointer
+   COLOUR aluminium #e9eaec ground, black ink, orange #ff4f00 pointer and marks; night #141517
+   TYPE Geist 700/500 + Geist, Geist Mono for paths and commands
+   LAYOUT header with mode switch, readout over a full-width scale, then ruled bands; stacks below 600px */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1c1d21);--ink:light-dark(#0f1012,#eceef1);--mute:light-dark(#555a62,#a2a6ae);--line:light-dark(#c4c7cc,#33353d);--acc:#ff4f00;--soft:light-dark(#ffe3d6,#3b1b0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);border-top:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 22px;max-width:68ch}
+code,.mono{font-family:"Geist Mono",ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}
+.mk{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;vertical-align:-2px}
+.mk.ok{background:var(--ink)}.mk.part{border:2px solid var(--acc);background:linear-gradient(90deg,var(--acc) 50%,transparent 50%)}.mk.miss{border:2px solid var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:15px;margin:0 0 14px}
+.legend span{display:inline-flex;gap:7px;align-items:center}
+body[data-mode=aluno] [data-audience=tutor]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{border-top:0;padding-bottom:18px}
+.hd .top{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-start}
+.hd h1{font-size:clamp(34px,5vw,52px)}
+.lede{margin:10px 0 0;color:var(--mute);max-width:62ch}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:999px;padding:3px;background:var(--panel)}
+.seg button{border:0;background:none;border-radius:999px;padding:9px 16px;min-height:44px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.facts{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.facts li{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:15px}
+.facts b{font-weight:600}
+.note-aluno{display:none;margin:14px 0 0;font-size:14px;color:var(--mute)}
+body[data-mode=aluno] .note-aluno{display:block}
+</style>
+<header class="band hd"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>BenHur · triagem de chamados</h1>
+      <p class="lede">Desafio 01, do pedido ao modelo. Tema próprio: classificar sozinho os chamados de um helpdesk de TI interno, com categoria, fila e prioridade. A prova de conceito é em Python, com API, tela e banco.</p>
+    </div>
+    
+  </div>
+  <ul class="facts">
+    <li>Código subido qui 10/12, 23h37 · <b>sem PR na turma</b></li>
+    <li><code>support-ticket-triage</code> <b>vazio</b>; o código está em <code>todo-list-app-curso</code></li>
+    <li>Sem tag <code>semana-01</code></li>
+    <li>Rodou pelo README: <b>8/8 testes</b>, tela no ar</li>
+  </ul>
+  
+</div></header>
+
+<style>
+.gauge{border-top:0;padding-top:12px}
+.read{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:8px 28px;align-items:end}
+.read h2{font-size:clamp(40px,6.5vw,72px);color:var(--acc);margin:0;line-height:1}
+.read p{margin:0;font-size:18px;max-width:58ch}
+.scale{position:relative;height:150px;margin:30px 0 0;border-top:3px solid var(--ink);display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.zone{border-left:1px solid var(--line);padding:68px 12px 0;font-weight:500;font-size:clamp(14px,1.8vw,18px);color:var(--mute)}
+.zone:first-child{border-left:0}
+.zone.mid{background:var(--panel);color:var(--ink)}
+.zone.hit{color:var(--acc)}
+.ticks{position:absolute;inset:0 0 auto;height:34px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 10%),repeating-linear-gradient(90deg,var(--mute) 0 1px,transparent 1px 2%);background-size:100% 34px,100% 16px;background-repeat:no-repeat;pointer-events:none}
+.needle{position:absolute;top:-22px;height:76px;left:var(--at);width:4px;margin-left:-2px;background:var(--acc);animation:slide 1.4s cubic-bezier(.2,.9,.2,1) both}
+.needle::before{content:"";position:absolute;top:-2px;left:50%;translate:-50% 0;border:11px solid transparent;border-top:16px solid var(--acc)}
+@keyframes slide{from{left:50%}}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.figs div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.figs b{display:block;font-size:clamp(28px,3.6vw,40px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.figs span{color:var(--mute);font-size:15px}
+@media(max-width:700px){.read{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.zone{padding:68px 6px 0}}
+</style>
+<section class="band gauge" aria-label="Régua de escopo"><div class="wrap">
+  <div class="read">
+    <h2>Faltou</h2>
+    <p>O sistema chegou, o desafio ainda não. Ele funciona, tem tela e explica cada decisão, mas não há modelo, cenários nem diário: as regras existem só no código.</p>
+  </div>
+  <div class="scale" role="img" aria-label="Régua de escopo com o ponteiro em Faltou">
+    <div class="zone hit">Faltou</div>
+    <div class="zone mid">Na medida</div>
+    <div class="zone">Passou do ponto</div>
+    <div class="ticks"></div>
+    <div class="needle" style="--at:16%"></div>
+  </div>
+  <div class="figs">
+    <div><b>1/5</b><span>peças do desafio entregues</span></div>
+    <div><b>11</b><span>regras, todas só no código</span></div>
+    <div><b>8/8</b><span>testes passando</span></div>
+    <div><b>1</b><span>palavra para furar a fila: “urgente”</span></div>
+  </div>
+</div></section>
+
+<style>
+.scn{width:100%;border-collapse:collapse;border-top:1px solid var(--ink)}
+.scn th{text-align:left;font-weight:500;color:var(--mute);font-size:14px;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+.scn td{vertical-align:top;padding:14px 12px 14px 0;border-bottom:1px solid var(--line);font-size:15px}
+.scn td:first-child{font-size:16px;font-weight:500;width:28%}
+.scn .id{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.scn .edge{color:var(--acc)}
+.scn .now{display:flex;gap:8px;align-items:baseline}
+.scn .now .mk{transform:translateY(2px)}
+.after{margin:16px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:86ch}
+@media(max-width:760px){.scn thead{display:none}.scn tr{display:grid;padding:12px 0;border-bottom:1px solid var(--line)}.scn td{border:0;padding:3px 0;width:auto!important}.scn td[data-l]::before{content:attr(data-l);display:block;color:var(--mute);font-size:13px}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Pelo caminho dos cenários</h2>
+  <p class="sub">No tema próprio, o pedido do cliente vem escrito em até três frases, numa issue. Como ele não foi escrito, montei os cinco cenários a partir do README e da tela, dois deles de borda. A última coluna mostra como o sistema responde hoje: testei cada um na API.</p>
+  <div class="legend"><span>Na coluna “No sistema hoje”:</span><span><i class="mk ok"></i>atende</span><span><i class="mk part"></i>atende em parte</span><span><i class="mk miss"></i>não atende</span></div>
+  <table class="scn">
+    <thead><tr><th>Cenário</th><th>Entradas</th><th>Regras</th><th>Saída</th><th>No sistema hoje</th></tr></thead>
+    <tbody>
+      <tr><td><span class="id">C1</span>O Carlos abre “VPN não conecta”, impacto médio</td><td data-l="Entradas">quem pede, setor, título, descrição, impacto</td><td data-l="Regras">palavras conhecidas apontam categoria e fila; os pontos viram prioridade</td><td data-l="Saída">Rede, fila Infraestrutura, com o porquê</td><td data-l="No sistema hoje"><span class="now"><i class="mk ok"></i>Coberto: Rede · Infraestrutura · Alta</span></td></tr>
+      <tr><td><span class="id">C2</span>O técnico abre a fila: o que atender primeiro?</td><td data-l="Entradas">filtros, se quiser</td><td data-l="Regras">o mais urgente primeiro</td><td data-l="Saída">a fila em ordem de prioridade</td><td data-l="No sistema hoje"><span class="now"><i class="mk part"></i>Ordena por prioridade, mas dentro dela o mais novo passa na frente do mais antigo</span></td></tr>
+      <tr><td><span class="id">C3</span>Chega “Dúvida sobre fluxo de aprovação”, que nenhuma regra reconhece</td><td data-l="Entradas">o chamado</td><td data-l="Regras">sem palavra conhecida, uma pessoa decide</td><td data-l="Saída">fila Triagem Humana; um técnico classifica à mão</td><td data-l="No sistema hoje"><span class="now"><i class="mk ok"></i>Coberto, com teste: Geral · Triagem Humana · Média</span></td></tr>
+      <tr><td><span class="id edge">C4 · borda</span>“Meu mouse parou de funcionar. Urgente”, impacto alto</td><td data-l="Entradas">o chamado</td><td data-l="Regras">a urgência muda a prioridade, não o tipo de problema</td><td data-l="Saída">Hardware, fila Suporte Local</td><td data-l="No sistema hoje"><span class="now"><i class="mk miss"></i>Vai para Sistemas, fila Sustentação, prioridade Crítica</span></td></tr>
+      <tr><td><span class="id edge">C5 · borda</span>“Ninguém do financeiro consegue emitir nota fiscal”, impacto alto</td><td data-l="Entradas">o chamado</td><td data-l="Regras">impacto alto pesa mesmo sem palavra conhecida</td><td data-l="Saída">Triagem Humana, com prioridade alta</td><td data-l="No sistema hoje"><span class="now"><i class="mk part"></i>Vai para Triagem Humana, mas como Média: o impacto é ignorado</span></td></tr>
+    </tbody>
+  </table>
+  <p class="after">O painel de números, os filtros, o cadastro de regras pela tela e o simulador não aparecem em nenhum dos cinco. São bons de ter; na triagem do modelo, iriam para “decidir depois”.</p>
+</div></section>
+
+<style>
+.chk{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.chk li{display:grid;grid-template-columns:22px minmax(0,2fr) minmax(0,3fr);gap:12px;padding:13px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.chk strong{font-weight:600}
+.chk em{font-style:normal;color:var(--mute)}
+@media(max-width:600px){.chk li{grid-template-columns:22px minmax(0,1fr)}.chk em{grid-column:2}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Checklist do enunciado</h2>
+  <p class="sub">Os sete itens de “Como vai ser avaliado”, com a evidência de cada um.</p>
+  <div class="legend"><span><i class="mk ok"></i>cumprido</span><span><i class="mk part"></i>parcial</span><span><i class="mk miss"></i>faltou</span></div>
+  <ol class="chk">
+    <li><i class="mk miss"></i><strong>Decisões explícitas no modelo</strong><em>Não há modelo escrito. Limites, pesos e desempates estão só no código.</em></li>
+    <li><i class="mk miss"></i><strong>Mapa de camadas coerente, cada camada com motivo</strong><em>Não há mapa. O código tem tela, API, regras e banco, sem o porquê.</em></li>
+    <li><i class="mk miss"></i><strong>PoC cobre exatamente o modelo, com a tabela de regras</strong><em>A PoC existe, mas sem modelo nem tabela não dá para medir.</em></li>
+    <li><i class="mk part"></i><strong>Qualquer pessoa roda pelo README</strong><em>Rodou. Mas os comandos são só de Windows, e o README está numa subpasta.</em></li>
+    <li><i class="mk miss"></i><strong>Cenários batem com a PoC</strong><em>Nenhum cenário numerado. Os testes do motor quase são: falta escrever e numerar.</em></li>
+    <li><i class="mk ok"></i><strong>Regras separadas da entrada e da saída</strong><em>O motor recebe texto e regras e devolve a classificação. Não toca tela nem banco.</em></li>
+    <li><i class="mk miss"></i><strong>Diário mostra as iterações</strong><em>Não há diário: nada sobre o que foi pedido à IA e o que divergiu.</em></li>
+  </ol>
+</div></section>
+
+<style>
+.grp{margin:0 0 8px;font-size:17px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.grp span{color:var(--mute);font-weight:400;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:18px}
+.tile{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-height:108px}
+.tile b{font-size:22px;line-height:1}
+.tile .nm{font-size:14px;color:var(--mute);line-height:1.3;flex:1}
+.tile[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tiles.wait .tile{background:transparent;border-style:dashed}
+.lamps{display:flex;gap:5px}
+.lamps i{width:22px;height:8px;border-radius:2px;border:1.5px solid var(--acc)}
+.lamps i.on{background:var(--ink);border-color:var(--ink)}
+.detail{background:var(--panel);border:1px solid var(--ink);border-radius:8px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px 28px}
+.detail h3{font-size:22px}
+.detail p{margin:4px 0 0}
+.detail dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px}
+.detail dt{color:var(--mute)}
+.detail dd{margin:0;overflow-wrap:anywhere}
+.detail .missing{color:var(--acc);font-weight:500}
+.detail .warn{grid-column:1/-1;margin:6px 0 0;padding:10px 12px;background:var(--soft);border-radius:6px}
+@media(max-width:700px){.detail{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>As 11 regras, de perto</h2>
+  <p class="sub">Você não escreveu as regras: estas eu encontrei lendo o código e numerei nesta revisão. Elas são o rascunho do modelo que falta, separadas pelo que a triagem precisa. Toque numa regra para ver onde ela mora.</p>
+  <div class="legend"><span>Três luzes por regra, nesta ordem: código · teste · cenário.</span><span><i class="mk ok"></i>tem</span><span><i class="mk miss"></i>não tem</span></div>
+  <p class="grp">No coração da triagem <span>7 regras</span></p>
+  <div class="tiles" id="tiles-core"></div>
+  <p class="grp">Podia esperar <span>4 regras</span></p>
+  <div class="tiles wait" id="tiles-wait"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+</div></section>
+
+<style>
+.wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.win{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.win svg{width:64px;height:64px}
+.win h3{font-size:19px;margin:2px 0 4px}
+.win p{margin:0;font-size:15px}
+@media(max-width:860px){.wins{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>O que brilhou</h2>
+  <p class="sub">Três conquistas desbloqueadas nesta entrega.</p>
+  <div class="wins">
+    <div class="win">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="var(--acc)" stroke-width="3"/><circle cx="32" cy="32" r="23" fill="none" stroke="var(--acc)" stroke-width="1" stroke-dasharray="2 3"/><rect x="19" y="19" width="26" height="26" rx="3" fill="var(--ink)"/><rect x="27" y="27" width="10" height="10" rx="1" fill="var(--acc)"/></svg>
+      <div><h3>Regras longe da tela</h3><p>O motor de triagem recebe o texto e as regras e devolve a classificação, sem tocar na tela nem no banco. Dá para mudar a tela inteira sem mexer nele.</p></div>
+    </div>
+    <div class="win">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="var(--acc)" stroke-width="3"/><circle cx="32" cy="32" r="23" fill="none" stroke="var(--acc)" stroke-width="1" stroke-dasharray="2 3"/><path d="M19 23h26M19 32h26M19 41h26" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="23" r="4.5" fill="var(--acc)"/><circle cx="38" cy="32" r="4.5" fill="var(--acc)"/><circle cx="30" cy="41" r="4.5" fill="var(--acc)"/></svg>
+      <div><h3>A regra vira dado</h3><p>Palavras, pesos, categorias e filas ficam no banco e mudam pela tela, sem programar. Para um tema cujas regras mudam, é um ótimo caminho.</p></div>
+    </div>
+    <div class="win">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="var(--acc)" stroke-width="3"/><circle cx="32" cy="32" r="23" fill="none" stroke="var(--acc)" stroke-width="1" stroke-dasharray="2 3"/><rect x="17" y="18" width="30" height="21" rx="2" fill="var(--ink)"/><path d="M27 46h10M32 39v7" stroke="var(--ink)" stroke-width="3"/><path d="M25 28.5l5 4.5 9-9" stroke="var(--acc)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h3>Dá para mostrar ao cliente</h3><p>Uma tela com abrir chamado, fila e regras, e cada chamado guarda o porquê: quais palavras bateram e quantos pontos somou. Quem é leigo entende o que está sendo provado.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.pts{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.pts li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:8px 28px;padding:18px 0;border-bottom:1px solid var(--line)}
+.pts h3{font-size:20px}
+.pts p{margin:0 0 8px}
+.pts .ev,.pts .why{font-size:15px;color:var(--mute);margin:0}
+.pts .why{margin-top:4px}
+.pts .ev b,.pts .why b{color:var(--ink);font-weight:500}
+@media(max-width:700px){.pts li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Pontos a considerar</h2>
+  <p class="sub">Cinco coisas para levar para a defesa e para a semana 2.</p>
+  <ol class="pts">
+    <li><h3>O código veio antes do modelo</h3><div>
+      <p>O enunciado pede, nesta ordem, o modelo, o mapa de camadas, a prova de conceito, os cenários e o diário. Chegou só a prova de conceito. Sem o modelo escrito, as regras existem só no código, e não dá para mostrar que a PoC cobre o que você decidiu, nem menos, nem mais.</p>
+      <p class="ev"><b>Evidência:</b> a pasta <a href="https://github.com/bmll14/todo-list-app-curso/tree/38a4f52/PROJETO%20TUTORIA%20HC">PROJETO TUTORIA HC</a> tem código, testes e um README de como rodar, e nenhum outro documento.</p>
+      <p class="why"><b>Por que importa:</b> na defesa, o tutor escolhe uma regra do modelo e você mostra onde ela está no código. Hoje não há regra escrita para escolher.</p></div></li>
+    <li><h3>Decisões que ninguém escreveu</h3><div>
+      <p>Crítica a partir de 70 pontos, Alta a partir de 40, o bônus do impacto, prioridade Média quando nada é reconhecido, o desempate e a ordem da fila: tudo isso é regra de negócio, e está no código sem explicação. Se foi a IA que escolheu, é exatamente o momento que o diário pede: a IA decidiu uma regra por você.</p>
+      <p class="ev"><b>Evidência:</b> <code>score_to_priority</code>, <code>IMPACT_BONUS</code> e as constantes <code>FALLBACK_*</code> em <a href="https://github.com/bmll14/todo-list-app-curso/blob/38a4f52/PROJETO%20TUTORIA%20HC/app/triage.py">app/triage.py</a>; a ordem em <code>list_tickets</code>, no main.py.</p>
+      <p class="why"><b>Por que importa:</b> são esses números que decidem quem é atendido primeiro, e o cliente precisa concordar com eles.</p></div></li>
+    <li><h3>“Urgente” fura a fila</h3><div>
+      <p>Um caso de borda que encontrei na sua API: “Meu mouse parou de funcionar. Urgente”, com impacto alto, vira Sistemas, fila Sustentação, prioridade Crítica. A palavra “urgente” vale 50 pontos e pertence à regra de sistema fora do ar, então ela decide a prioridade e também a fila. Até “o sistema não está fora do ar” sai como Crítica.</p>
+      <p class="ev"><b>Evidência:</b> a regra “Indisponibilidade / Urgência Crítica” em <a href="https://github.com/bmll14/todo-list-app-curso/blob/38a4f52/PROJETO%20TUTORIA%20HC/app/seed.py">app/seed.py</a>; testado no simulador da API.</p>
+      <p class="why"><b>Por que importa:</b> quem descobrir isso escreve “urgente” em todo chamado. É um ótimo cenário de borda para o modelo.</p></div></li>
+    <li><h3>Palavra dentro de palavra</h3><div>
+      <p>Um bug pequeno: a busca procura o pedaço do texto, não a palavra inteira. “O cabo veio separado” contém “parado” e vira Sistemas com prioridade Alta; “interpretar o relatório” contém “erp” e vai para Sustentação.</p>
+      <p class="ev"><b>Evidência:</b> a comparação <code>kw in normalized_content</code> em <code>evaluate_ticket</code>, no triage.py.</p>
+      <p class="why"><b>Por que importa:</b> buscar pedaço de texto é uma armadilha comum. No próximo produto, um teste com frases assim pega o problema cedo.</p></div></li>
+    <li><h3>A entrega se perdeu no caminho</h3><div>
+      <p>O <code>support-ticket-triage</code> está vazio. O código foi parar numa pasta do seu app de to-do, cujo README da raiz ainda é o do template do Vite. Faltam a tag <code>semana-01</code>, a ficha e o PR no repositório da turma, e a issue que aprova o tema próprio.</p>
+      <p class="ev"><b>Evidência:</b> <a href="https://github.com/bmll14/support-ticket-triage">support-ticket-triage</a> sem commits; o “Add files via upload” de 10/12 em <a href="https://github.com/bmll14/todo-list-app-curso/commit/38a4f52">todo-list-app-curso</a>.</p>
+      <p class="why"><b>Por que importa:</b> o repositório do produto é o seu portfólio pelas próximas sete semanas, e a avaliação acontece no PR.</p></div></li>
+  </ol>
+</div></section>
+
+<style>
+.def{background:var(--ink);color:var(--bg);border-top:0}
+.def .sub{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
+.def h2{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.def .tag{font-size:14px;font-weight:500;letter-spacing:0;background:var(--acc);color:#fff;border-radius:999px;padding:4px 12px}
+.def code{background:color-mix(in srgb,var(--bg) 14%,var(--ink));padding:1px 5px;border-radius:4px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin-bottom:12px}
+.act{border:1px solid color-mix(in srgb,var(--bg) 30%,var(--ink));border-radius:8px;padding:16px}
+.act h3{font-size:18px;margin-bottom:8px}
+.act p{margin:0 0 8px;font-size:15px}
+.act .ask{font-size:17px;font-weight:500}
+.path{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.path li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;font-size:15px;border-left:3px solid var(--acc);padding-left:10px}
+.path b{font-weight:600}
+.follow{font-size:15px;margin:10px 0 0}
+.follow b{color:var(--acc);font-weight:600}
+.model{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:10px 0}
+.model div{border-left:3px solid var(--acc);padding-left:10px;font-size:15px}
+.model b{display:block;font-weight:600;margin-bottom:2px}
+.qs{display:grid;gap:8px;margin-top:18px}
+.qs details{border:1px solid color-mix(in srgb,var(--bg) 30%,var(--ink));border-radius:8px;padding:0 16px}
+.qs summary{cursor:pointer;padding:14px 0;font-weight:500;min-height:44px}
+.qs summary span{color:var(--acc);font-weight:400;font-size:14px;margin-left:8px;white-space:nowrap}
+.qs details[open] summary span{display:none}
+.qs .ideal{margin:0 0 14px;border-left:3px solid var(--acc);padding-left:10px;font-size:15px}
+.qs .ideal p{margin:0 0 6px}
+.qs .ideal ul{margin:0 0 6px;padding-left:18px}
+.qs .ideal li{margin:2px 0}
+@media(max-width:900px){.acts{grid-template-columns:minmax(0,1fr)}.model{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.model{grid-template-columns:minmax(0,1fr)}.path li{grid-template-columns:minmax(0,1fr);gap:0}}
+</style>
+<style>
+.fb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:8px 28px}
+.fb ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.fb li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.fb li b{font-weight:600}
+.fb .small{color:var(--mute);font-size:15px;margin:14px 0 0}
+.copy{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.copy button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:11px 18px;min-height:44px;font-weight:600}
+.copy span{color:var(--mute);font-size:15px}
+#fb-fallback{display:none;width:100%;min-height:150px;margin-top:10px;font:14px/1.5 "Geist Mono",monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px}
+@media(max-width:700px){.fb{grid-template-columns:minmax(0,1fr)}.fb li{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+<section class="band"><div class="wrap fb">
+  <div>
+    <h2>Feedback rápido</h2>
+    <p class="sub">O resumo em três linhas.</p>
+  </div>
+  <div>
+    <ul id="fb">
+      <li><b>Continue</b><span>As regras separadas da tela e do banco, as regras como dados que mudam sem programar e o porquê de cada decisão à vista. Leve isso para o novo produto.</span></li>
+      <li><b>Ajuste</b><span>Não precisa ajustar este projeto. Refaça a prova de conceito seguindo o enunciado, agora com o sistema da lavagem da sua mãe em mente. Comece pelo modelo: o pedido em até três frases, as regras numeradas e cada decisão com o porquê, inclusive as que a IA tomar por você.</span></li>
+      <li><b>Próximo passo</b><span>Atenção aos requisitos: cobrir tudo o que foi pedido é parte do trabalho de engenheiro. Eles podem e devem ser questionados, mas passar reto por eles pode dar treta. Antes de entregar, confira item por item o “Como vai ser avaliado”.</span></li>
+    </ul>
+    <p class="small"><b>Miudezas da entrega:</b> para o novo produto, crie um repositório com nome de produto e abra a issue do tema próprio com o pedido da sua mãe. Depois do ok, marque a tag <code>semana-01</code> e abra a ficha e o PR no repositório da turma. Um <code>.gitignore</code> da linguagem evita subir cache e banco, como o <code>__pycache__</code> e o <code>triage.db</code> desta vez.</p>
+    
+  </div>
+</div></section>
+
+<style>
+.ft{font-size:15px;color:var(--mute)}
+.ft .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between}
+.ft nav{display:flex;flex-wrap:wrap;gap:8px 18px}
+</style>
+<footer class="band ft"><div class="wrap">
+  <nav aria-label="Fontes">
+    <a href="https://github.com/tutoria-es-ia/turma-piloto/tree/main/desafio-01">Enunciado do Desafio 01</a>
+    <a href="https://github.com/bmll14/todo-list-app-curso/tree/38a4f52/PROJETO%20TUTORIA%20HC">Código entregue (commit 38a4f52)</a>
+    <a href="https://github.com/bmll14/support-ticket-triage">Repositório do produto</a>
+  </nav>
+  <span>Revisão do tutor, 11/12/2026</span>
+</div></footer>
+
+<script>
+{
+const RULES = [
+  {r:1, core:true, nm:'Palavra conhecida soma pontos', txt:'Cada regra de classificação ativa cujas palavras aparecem no título ou na descrição soma o seu peso. Acento e maiúscula não importam.', c:'app/triage.py · evaluate_ticket e normalize_text', t:'test_triage_matches_accent_and_case_insensitive', s:'', note:'A palavra é procurada dentro de outras: “separado” conta como “parado”, e “interpretar” como “erp”.'},
+  {r:2, core:true, nm:'Vence a categoria com mais pontos', txt:'Categoria e fila são as da regra, ou da soma de regras, com mais pontos.', c:'app/triage.py · evaluate_ticket', t:'test_triage_matches_accent_and_case_insensitive', s:'', note:'“Urgente” pertence à regra de sistema fora do ar e vale 50: um mouse “urgente” vai para Sustentação. Em empate, fica a categoria da regra que aparece primeiro na lista.'},
+  {r:3, core:true, nm:'Impacto informado soma bônus', txt:'Impacto alto soma 20 pontos, médio soma 5, baixo não soma.', c:'app/triage.py · IMPACT_BONUS', t:'test_triage_matches_accent_and_case_insensitive (o médio soma 5)', s:'', note:'Só vale se alguma palavra bateu. Sem palavra conhecida, impacto alto não muda nada.'},
+  {r:4, core:true, nm:'Pontos viram prioridade', txt:'70 pontos ou mais é Crítica, 40 é Alta, 20 é Média, abaixo disso Baixa.', c:'app/triage.py · score_to_priority', t:'test_triage_accumulates_multiple_rules_to_critical', s:''},
+  {r:5, core:true, nm:'Ninguém reconheceu, vai para uma pessoa', txt:'Sem nenhuma palavra conhecida, o chamado vai para Triagem Humana, categoria Geral, prioridade Média.', c:'app/triage.py · FALLBACK_CATEGORY, FALLBACK_PRIORITY e FALLBACK_QUEUE', t:'test_triage_fallback_when_no_rule_matches', s:''},
+  {r:6, core:true, nm:'Fila do mais urgente ao menos', txt:'A fila mostra Crítica, Alta, Média e Baixa, nessa ordem.', c:'app/main.py · list_tickets (a ordenação da consulta)', t:'', s:'', note:'Dentro da mesma prioridade, o mais novo aparece antes do mais antigo.'},
+  {r:7, core:true, nm:'Técnico corrige a triagem', txt:'Quem atende pode mudar categoria, prioridade, fila e status, com uma observação. O chamado fica marcado como ajuste manual.', c:'app/main.py · update_ticket; o modal de reclassificação em static/app.js', t:'test_manual_reclassification', s:''},
+  {r:8, nm:'Regra desligada não conta', txt:'Uma regra de classificação desativada é ignorada na triagem.', c:'app/triage.py · evaluate_ticket; app/main.py só busca as ativas', t:'test_triage_ignores_inactive_rules', s:''},
+  {r:9, nm:'Regras mudam pela tela', txt:'Regras de classificação são criadas, editadas, ligadas, desligadas e apagadas pela tela, sem mexer no código.', c:'app/main.py · create_rule, update_rule e delete_rule; aba Regras em static/app.js', t:'test_rules_crud_and_simulate', s:''},
+  {r:10, nm:'Simular antes de salvar', txt:'O simulador mostra como um texto seria classificado, sem criar chamado.', c:'app/main.py · simulate_triage', t:'test_rules_crud_and_simulate', s:''},
+  {r:11, nm:'Status em qualquer ordem', txt:'O chamado nasce Aberto e pode ir para Em Atendimento ou Resolvido, e voltar, em qualquer ordem.', c:'app/main.py · create_ticket e update_ticket; TicketStatus em app/schemas.py', t:'test_create_ticket_and_filter (nasce Aberto)', s:'', note:'Solto assim é uma boa escolha para um protótipo, desde que esteja escrita no modelo.'}
+];
+const SELECTED = 2;
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const tile = x => `<button type="button" class="tile" data-r="${x.r}" aria-pressed="false"><b>R${x.r}</b><span class="nm">${esc(x.nm)}</span><span class="lamps" aria-label="código ${x.c?'sim':'não'}, teste ${x.t?'sim':'não'}, cenário ${x.s?'sim':'não'}"><i class="${x.c?'on':''}"></i><i class="${x.t?'on':''}"></i><i class="${x.s?'on':''}"></i></span></button>`;
+document.getElementById('tiles-core').innerHTML = RULES.filter(x => x.core).map(tile).join('');
+document.getElementById('tiles-wait').innerHTML = RULES.filter(x => !x.core).map(tile).join('');
+const detail = document.getElementById('detail');
+const cell = v => v ? esc(v) : '<span class="missing">não tem</span>';
+const show = r => {
+  const x = RULES.find(y => y.r === r);
+  if (!x) return;
+  for (const b of document.querySelectorAll('.tile')) b.setAttribute('aria-pressed', String(Number(b.dataset.r) === r));
+  detail.innerHTML = `<div><h3>R${x.r} · ${esc(x.nm)}</h3><p>${esc(x.txt)}</p></div><dl><dt>Código</dt><dd>${cell(x.c)}</dd><dt>Teste</dt><dd>${cell(x.t)}</dd><dt>Cenário</dt><dd>${cell(x.s)}</dd></dl>${x.note ? `<p class="warn">${esc(x.note)}</p>` : ''}`;
+};
+document.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) show(Number(b.dataset.r)); });
+show(SELECTED);
+
+
+}
+</script>
+</body>
+</html>
