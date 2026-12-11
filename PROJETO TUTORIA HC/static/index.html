@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Triagem Inteligente de Chamados — POC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">Triagem Inteligente de Chamados</h1>
+      </div>
+      <nav class="flex flex-wrap gap-2 bg-slate-100 p-1.5 rounded-xl" aria-label="Navegação principal">
+        <button data-tab="open" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-lg transition">
+          Abrir Chamado
+        </button>
+        <button data-tab="queue" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-lg transition">
+          Fila de Triagem
+        </button>
+        <button data-tab="rules" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-lg transition">
+          Regras de Classificação
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+    <!-- Toast de feedback -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white"></div>
+
+    <!-- ABA 1: ABRIR CHAMADO -->
+    <section id="panel-open" class="tab-panel flex flex-col gap-6 max-w-3xl mx-auto">
+      <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-lg font-semibold text-slate-900 mb-1">Novo Chamado de Suporte</h2>
+        <p class="text-sm text-slate-500 mb-5">Preencha os dados abaixo. A triagem automática classificará o chamado ao enviar.</p>
+
+        <form id="ticket-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1" for="requester_name">Solicitante</label>
+              <input id="requester_name" name="requester_name" type="text" required minlength="2"
+                placeholder="Ex: Ana Paula"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1" for="department">Setor</label>
+              <input id="department" name="department" type="text" required minlength="2"
+                placeholder="Ex: Financeiro"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1" for="title">Título do Chamado</label>
+            <input id="title" name="title" type="text" required minlength="3"
+              placeholder="Ex: Servidor fora do ar na recepção"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1" for="description">Descrição Detalhada</label>
+            <textarea id="description" name="description" rows="4" required minlength="5"
+              placeholder="Descreva o problema, mensagens de erro e quem foi afetado..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1" for="reported_impact">Impacto Percebido</label>
+            <select id="reported_impact" name="reported_impact"
+              class="w-full sm:w-56 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Baixo">Baixo (apenas eu, sem urgência)</option>
+              <option value="Médio" selected>Médio (atrapalha o trabalho)</option>
+              <option value="Alto">Alto (área parada / urgente)</option>
+            </select>
+          </div>
+
+          <div class="pt-2 flex items-center gap-3">
+            <button type="submit"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">
+              Enviar e Triar Chamado
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Resultado da Triagem (exibido somente após envio) -->
+      <aside id="triage-result-card" class="hidden bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <h3 class="text-base font-semibold text-slate-900 mb-3">Resultado da Triagem</h3>
+        <div class="space-y-3 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Protocolo</span>
+            <span id="res-id" class="font-semibold text-slate-900"></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Categoria</span>
+            <span id="res-category" class="font-medium text-slate-900"></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Prioridade</span>
+            <span id="res-priority"></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Fila Responsável</span>
+            <span id="res-queue" class="font-medium text-indigo-700"></span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ABA 2: FILA DE TRIAGEM -->
+    <section id="panel-queue" class="tab-panel hidden space-y-6">
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Abertos</p>
+          <p id="kpi-abertos" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Crítica / Alta</p>
+          <p id="kpi-criticos" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Em Atendimento</p>
+          <p id="kpi-atendimento" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Resolvidos</p>
+          <p id="kpi-resolvidos" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Filtros -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-3 items-end">
+        <div class="flex-1 min-w-[200px]">
+          <label class="block text-xs font-medium text-slate-500 mb-1" for="filter-q">Buscar</label>
+          <input id="filter-q" type="text" placeholder="Título, descrição ou solicitante..."
+            class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1" for="filter-status">Status</label>
+          <select id="filter-status" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            <option value="">Todos</option>
+            <option value="Aberto">Aberto</option>
+            <option value="Em Atendimento">Em Atendimento</option>
+            <option value="Resolvido">Resolvido</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1" for="filter-priority">Prioridade</label>
+          <select id="filter-priority" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            <option value="">Todas</option>
+            <option value="Crítica">Crítica</option>
+            <option value="Alta">Alta</option>
+            <option value="Média">Média</option>
+            <option value="Baixa">Baixa</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1" for="filter-category">Categoria</label>
+          <select id="filter-category" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            <option value="">Todas</option>
+            <option value="Sistemas">Sistemas</option>
+            <option value="Acessos">Acessos</option>
+            <option value="Rede">Rede</option>
+            <option value="Hardware">Hardware</option>
+            <option value="Geral">Geral</option>
+          </select>
+        </div>
+        <button id="btn-clear-filters" type="button"
+          class="px-3 py-1.5 text-sm text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg">
+          Limpar
+        </button>
+      </div>
+
+      <!-- Tabela de Chamados -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">#</th>
+                <th class="px-4 py-3">Chamado</th>
+                <th class="px-4 py-3">Categoria / Fila</th>
+                <th class="px-4 py-3">Prioridade</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tickets-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: REGRAS DE CLASSIFICAÇÃO -->
+    <section id="panel-rules" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Simulador -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-base font-semibold text-slate-900 mb-1">Simulador de Regras</h2>
+          <p class="text-xs text-slate-500 mb-4">Teste uma frase contra as regras ativas sem criar um chamado.</p>
+          <form id="simulate-form" class="space-y-3">
+            <input id="sim-title" type="text" required placeholder="Título de teste (ex: VPN caiu no financeiro)"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <textarea id="sim-description" rows="2" placeholder="Descrição opcional..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+            <div class="flex items-center gap-3">
+              <select id="sim-impact" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="Baixo">Impacto Baixo</option>
+                <option value="Médio" selected>Impacto Médio</option>
+                <option value="Alto">Impacto Alto</option>
+              </select>
+              <button type="submit"
+                class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg">
+                Simular Triagem
+              </button>
+            </div>
+          </form>
+          <div id="sim-output" class="hidden mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1"></div>
+        </div>
+
+        <!-- Nova Regra -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <h2 class="text-base font-semibold text-slate-900 mb-1">Cadastrar Nova Regra</h2>
+          <p class="text-xs text-slate-500 mb-4">Defina palavras-chave separadas por vírgula e o peso de urgência.</p>
+          <form id="rule-form" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="rule-name" type="text" required placeholder="Nome da regra"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input id="rule-weight" type="number" min="1" max="100" value="30" required
+                placeholder="Peso (1-100)"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <input id="rule-keywords" type="text" required placeholder="Palavras-chave (ex: certificado,ssl,https)"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="rule-category" type="text" required placeholder="Categoria (ex: Rede)"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input id="rule-queue" type="text" required placeholder="Fila (ex: Infraestrutura)"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <button type="submit"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+              Adicionar Regra
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Lista de Regras -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Regra</th>
+                <th class="px-4 py-3">Palavras-chave</th>
+                <th class="px-4 py-3">Categoria / Fila</th>
+                <th class="px-4 py-3">Peso</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Detalhe e Reclassificação Manual -->
+  <div id="ticket-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span id="modal-id" class="text-xs font-semibold text-indigo-600"></span>
+          <h3 id="modal-title" class="text-lg font-semibold text-slate-900"></h3>
+          <p id="modal-meta" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="modal-close" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="text-sm text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <p id="modal-description"></p>
+      </div>
+
+      <div class="text-xs bg-indigo-50/70 border border-indigo-100 p-3 rounded-lg text-slate-700">
+        <span class="font-semibold text-indigo-900 block mb-0.5">Justificativa da Triagem Automática:</span>
+        <span id="modal-reason"></span>
+      </div>
+
+      <form id="reclassify-form" class="space-y-3 pt-2 border-t border-slate-200">
+        <input type="hidden" id="edit-ticket-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="edit-status">Status</label>
+            <select id="edit-status" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              <option value="Aberto">Aberto</option>
+              <option value="Em Atendimento">Em Atendimento</option>
+              <option value="Resolvido">Resolvido</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="edit-priority">Prioridade</label>
+            <select id="edit-priority" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+              <option value="Crítica">Crítica</option>
+              <option value="Alta">Alta</option>
+              <option value="Média">Média</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="edit-category">Categoria</label>
+            <input id="edit-category" type="text" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="edit-queue">Fila</label>
+            <input id="edit-queue" type="text" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="edit-note">Observação do Triador</label>
+          <input id="edit-note" type="text" placeholder="Motivo da reclassificação manual (opcional)"
+            class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="modal-cancel" type="button" class="px-4 py-2 text-sm text-slate-600 border border-slate-300 rounded-lg">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
